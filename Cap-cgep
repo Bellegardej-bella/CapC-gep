@@ -1,0 +1,1294 @@
+import React, { useState, useMemo } from 'react';
+
+// --- BASE DE DONNÉES DES PROGRAMMES COLLÉGIAUX ---
+const PROGRAMS_DATA = [
+  {
+    id: 'sciences-nature',
+    name: 'Sciences de la nature',
+    type: 'préuniversitaire',
+    duration: '2 ans',
+    icon: '🔬',
+    bgGradient: 'from-emerald-500 to-teal-600',
+    shortDesc: 'Le passeport pour comprendre le monde physique, biologique et technologique. Pour les futurs scientifiques, médecins et ingénieurs !',
+    longDesc: 'Ce programme te prépare aux études universitaires en sciences pures, appliquées, de la santé ou de la vie. Tu y feras de la chimie, de la physique, de la biologie et du calcul avancé.',
+    interests: ['sciences', 'sante', 'ingenierie'],
+    careers: ['Médecin', 'Vétérinaire', 'Ingénieur civil', 'Chercheur en labo', 'Architecte', 'Pharmacien'],
+    requirements: {
+      math: 'TS5_SN5', // Requiert TS ou SN de 5e
+      science: 'Physique_Chimie_5', // Requiert Physique et Chimie de 5e
+    },
+    funFact: 'Savais-tu que ce programme t\'ouvre absolument toutes les portes de l\'université, même celles des arts ou de la philosophie ?',
+    effortLevel: 'Élevé ⚡⚡⚡'
+  },
+  {
+    id: 'sciences-humaines-admin',
+    name: 'Sciences humaines - Administration',
+    type: 'préuniversitaire',
+    duration: '2 ans',
+    icon: '💼',
+    bgGradient: 'from-blue-500 to-indigo-600',
+    shortDesc: 'Comprendre l\'économie globale, la gestion d\'entreprise et la psychologie des consommateurs avec un volet de calculs et statistiques.',
+    longDesc: 'Idéal si les affaires, la finance ou le marketing t\'intéressent, tout en voulant garder un profil axé sur l\'humain et la société. Il inclut un cours d\'algèbre et de calcul différentiel.',
+    interests: ['affaires', 'societe'],
+    careers: ['Comptable agréé', 'Directeur marketing', 'Avocat d\'affaires', 'Gestionnaire de projet', 'Économiste'],
+    requirements: {
+      math: 'TS4_SN4_CST5', // TS/SN 4 ou CST 5 requis généralement (on simplifie à TS4/SN4 ou CST5)
+      science: 'ST', // Pas de sciences enrichies requises
+    },
+    funFact: 'Tu pourras participer à des simulations boursières et peut-être même lancer une mini-entreprise étudiante pendant ton DEC !',
+    effortLevel: 'Moyen ⚡⚡'
+  },
+  {
+    id: 'sciences-humaines-general',
+    name: 'Sciences humaines - Profil Général',
+    type: 'préuniversitaire',
+    duration: '2 ans',
+    icon: '🌍',
+    bgGradient: 'from-sky-500 to-blue-600',
+    shortDesc: 'Explore les comportements humains, l\'histoire du monde, la politique, la criminologie et la sociologie. Pas de panique avec les maths !',
+    longDesc: 'Ce programme est axé sur la compréhension des enjeux de société, de la psychologie et des relations humaines. Aucun cours de mathématiques avancées n\'est obligatoire !',
+    interests: ['societe'],
+    careers: ['Psychologue', 'Journaliste', 'Enseignant', 'Criminologue', 'Travailleur social', 'Diplomate'],
+    requirements: {
+      math: 'CST4', // CST 4 de base suffit
+      science: 'ST', // ST régulière
+    },
+    funFact: 'C\'est le programme préuniversitaire le plus populaire au Québec ! Parfait pour ceux qui se passionnent pour l\'actualité.',
+    effortLevel: 'Relax ⚡'
+  },
+  {
+    id: 'sciences-informatiques-math',
+    name: 'Sciences, informatique et mathématique',
+    type: 'préuniversitaire',
+    duration: '2 ans',
+    icon: '💻',
+    bgGradient: 'from-violet-600 to-fuchsia-700',
+    shortDesc: 'Associe la physique, la chimie et les mathématiques poussées à de la programmation informatique pure !',
+    longDesc: 'Un programme moderne qui t\'apprend à coder tout en t\'offrant une solide formation scientifique préuniversitaire. Idéal pour l\'intelligence artificielle ou le génie logiciel.',
+    interests: ['techno', 'sciences', 'ingenierie'],
+    careers: ['Concepteur d\'IA', 'Développeur de jeux vidéo', 'Mathématicien', 'Ingénieur logiciel', 'Expert en cybersécurité'],
+    requirements: {
+      math: 'TS5_SN5',
+      science: 'Physique_Chimie_5',
+    },
+    funFact: 'Tu seras capable de coder des simulations physiques complexes et des graphismes 3D en comprenant parfaitement les mathématiques derrière !',
+    effortLevel: 'Élevé ⚡⚡⚡'
+  },
+  {
+    id: 'arts-lettres-media',
+    name: 'Arts, lettres et communication',
+    type: 'préuniversitaire',
+    duration: '2 ans',
+    icon: '🎬',
+    bgGradient: 'from-rose-500 to-pink-600',
+    shortDesc: 'Découvre l\'univers des médias, du cinéma, de la création littéraire, des langues ou du théâtre !',
+    longDesc: 'Fais exploser ton côté créatif ! Analyse des films, écris des scénarios, crée des balados ou apprends de nouvelles langues. Zéro prérequis de maths fortes !',
+    interests: ['arts'],
+    careers: ['Cinéaste', 'Animateur radio/TV', 'Auteur', 'Spécialiste en relations publiques', 'Traducteur'],
+    requirements: {
+      math: 'CST4',
+      science: 'ST',
+    },
+    funFact: 'De nombreuses personnalités du cinéma et de la scène québécoise ont commencé leur parcours dans ce programme inspirant.',
+    effortLevel: 'Relax ⚡'
+  },
+  {
+    id: 'techniques-informatique',
+    name: 'Techniques de l\'informatique',
+    type: 'technique',
+    duration: '3 ans',
+    icon: '👾',
+    bgGradient: 'from-purple-600 to-indigo-700',
+    shortDesc: 'Entre directement dans le monde du travail en créant des applications, en codant des jeux ou en protégeant des serveurs.',
+    longDesc: 'Une formation super pratique de 3 ans. Tu passeras la majorité de ton temps devant un ordinateur à apprendre des langages comme Python, Java, C# ou JavaScript.',
+    interests: ['techno'],
+    careers: ['Programmeur-analyste', 'Administrateur réseau', 'Technicien en cybersécurité', 'Développeur web / mobile'],
+    requirements: {
+      math: 'TS4_SN4_CST5', // Souvent TS/SN 4 requis
+      science: 'ST',
+    },
+    funFact: 'Le taux de placement de ce programme frôle les 100%. Les entreprises s\'arrachent les diplômés, souvent avant même la fin de leurs études !',
+    effortLevel: 'Moyen ⚡⚡'
+  },
+  {
+    id: 'integration-multimedia',
+    name: 'Intégration multimédia (TIM)',
+    type: 'technique',
+    duration: '3 ans',
+    icon: '🎨',
+    bgGradient: 'from-cyan-500 to-blue-600',
+    shortDesc: 'Le parfait croisement entre l\'art visuel et la programmation : crée des sites web interactifs, de la 3D et des jeux vidéo.',
+    longDesc: 'Idéal si tu aimes à la fois le design graphique et la technologie. Tu toucheras à l\'animation 3D, au montage vidéo, à l\'audio et au code interactif.',
+    interests: ['arts', 'techno'],
+    careers: ['Intégrateur web', 'Concepteur d\'effets visuels', 'Développeur front-end', 'Designer de jeux vidéo / UI', 'Technicien de scène numérique'],
+    requirements: {
+      math: 'CST4', // CST 4 suffit !
+      science: 'ST',
+    },
+    funFact: 'C\'est l\'un des programmes les plus diversifiés du cégep. Tu as un cours de graphisme le matin et un cours de code interactif l\'après-midi !',
+    effortLevel: 'Moyen ⚡⚡'
+  },
+  {
+    id: 'techniques-soins-infirmiers',
+    name: 'Techniques de soins infirmiers',
+    type: 'technique',
+    duration: '3 ans',
+    icon: '🩺',
+    bgGradient: 'from-red-400 to-rose-600',
+    shortDesc: 'Sois au cœur de l\'action dans les hôpitaux ! Apprends à soigner, à intervenir en urgence et à rassurer les patients.',
+    longDesc: 'Une formation hyper concrète avec des laboratoires de simulation réalistes (mannequins haute-fidélité) et de nombreux stages en milieu hospitalier dès la première année.',
+    interests: ['sante'],
+    careers: ['Infirmier clinicien', 'Infirmier en salle d\'opération', 'Soignant d\'urgence (Urgence/SMI)', 'Infirmier en pédiatrie'],
+    requirements: {
+      math: 'CST4',
+      science: 'STE4', // Recommandé/Requis : Science enrichie de 4e (STE ou SE)
+    },
+    funFact: 'Grâce aux passerelles DEC-BAC, tu peux obtenir ton diplôme universitaire (Baccalauréat) en seulement 2 ans supplémentaires après ce DEC !',
+    effortLevel: 'Élevé ⚡⚡⚡'
+  },
+  {
+    id: 'techniques-education-enfance',
+    name: 'Techniques d\'éducation à l\'enfance',
+    type: 'technique',
+    duration: '3 ans',
+    icon: '🧸',
+    bgGradient: 'from-amber-400 to-orange-500',
+    shortDesc: 'Aide les tout-petits à grandir et s\'épanouir par le jeu ! Deviens un repère crucial dans leurs premières années.',
+    longDesc: 'Apprends à organiser des activités éducatives adaptées aux enfants de 0 à 12 ans, à comprendre leur psychologie et à veiller à leur sécurité et bien-être.',
+    interests: ['societe'],
+    careers: ['Éducateur en CPE / garderie', 'Éducateur en milieu scolaire', 'Coordonnateur d\'activités de loisir'],
+    requirements: {
+      math: 'CST4',
+      science: 'ST',
+    },
+    funFact: 'Tu étudieras le jeu sous toutes ses formes. Oui, apprendre à jouer fait partie des cours officiels au cégep !',
+    effortLevel: 'Relax ⚡'
+  },
+  {
+    id: 'techniques-policieres',
+    name: 'Techniques policières',
+    type: 'technique',
+    duration: '3 ans',
+    icon: '🚓',
+    bgGradient: 'from-slate-700 to-slate-900',
+    shortDesc: 'Maintiens la paix, protège les citoyens, analyse les scènes de crime et prépare-toi à entrer à l\'École nationale de police.',
+    longDesc: 'Un programme rigoureux alliant le droit criminel, l\'intervention physique, la psychologie et la gestion de crises. Attention, une excellente forme physique est nécessaire !',
+    interests: ['societe'],
+    careers: ['Patrouilleur de police', 'Enquêteur', 'Agent des services frontaliers', 'Enquêteur en cybersécurité'],
+    requirements: {
+      math: 'CST4',
+      science: 'ST',
+    },
+    funFact: 'Ce programme comprend des entraînements tactiques intensifs et des simulations d\'appels d\'urgence très réalistes !',
+    effortLevel: 'Élevé ⚡⚡⚡'
+  },
+  {
+    id: 'technologie-architecture',
+    name: 'Technologie de l\'architecture',
+    type: 'technique',
+    duration: '3 ans',
+    icon: '📐',
+    bgGradient: 'from-orange-500 to-amber-600',
+    shortDesc: 'Dessine les plans des bâtiments du futur, allie design moderne, écologie et outils de modélisation 3D (BIM).',
+    longDesc: 'Une formation technique axée sur la modélisation de maquettes numériques de bâtiments, le dessin de plans détaillés de construction et la connaissance des matériaux d\'architecture.',
+    interests: ['arts', 'ingenierie'],
+    careers: ['Technologue en architecture', 'Inspecteur en bâtiment', 'Concepteur de plans de maisons', 'Coordonnateur de projets de construction'],
+    requirements: {
+      math: 'TS4_SN4_CST5', // Math TS ou SN de 4e
+      science: 'STE4', // Science de l'environnement de 4e
+    },
+    funFact: 'Tu apprendras à utiliser des casques de réalité virtuelle pour te promener dans les bâtiments que tu auras toi-même dessinés en 3D !',
+    effortLevel: 'Moyen ⚡⚡'
+  },
+  {
+    id: 'techniques-genie-mecanique',
+    name: 'Techniques de génie mécanique',
+    type: 'technique',
+    duration: '3 ans',
+    icon: '⚙️',
+    bgGradient: 'from-zinc-600 to-zinc-800',
+    shortDesc: 'Deviens l\'ingénieur de terrain ! Conçois, modélise et fabrique des machines, des bras robotisés et des moteurs.',
+    longDesc: 'Apprends à utiliser des logiciels de dessin 3D de haute technologie (CAD) et à programmer des machines-outils automatisées pour créer de vraies pièces mécaniques.',
+    interests: ['ingenierie', 'techno'],
+    careers: ['Technologue en génie mécanique', 'Concepteur CAO 3D', 'Superviseur de production industrielle', 'Technicien en robotique'],
+    requirements: {
+      math: 'TS4_SN4_CST5',
+      science: 'STE4',
+    },
+    funFact: 'Dans plusieurs cégeps, tu pourras participer à la construction d\'un véhicule de course tout-terrain (Formule SAE) pour affronter d\'autres écoles !',
+    effortLevel: 'Moyen ⚡⚡'
+  },
+  {
+    id: 'analyses-biomedicales',
+    name: 'Technologie d\'analyses biomédicales',
+    type: 'technique',
+    duration: '3 ans',
+    icon: '🩸',
+    bgGradient: 'from-pink-500 to-rose-700',
+    shortDesc: 'Travaille dans l\'ombre des laboratoires pour analyser le sang, les cellules et aider les médecins à trouver les maladies.',
+    longDesc: 'Tu seras le détective médical du laboratoire. Tu apprendras à manipuler des instruments automatisés ultra-modernes, à faire des cultures de bactéries et à faire des analyses génétiques (ADN).',
+    interests: ['sciences', 'sante'],
+    careers: ['Technologiste médical en hôpital', 'Chercheur en laboratoire pharmaceutique', 'Technicien en police scientifique'],
+    requirements: {
+      math: 'TS4_SN4_CST5',
+      science: 'Chimie_5', // Requiert Chimie 5 (parfois Physique 5 ou Chimie 5 selon le cégep, on met Chimie 5 qui est standard)
+    },
+    funFact: 'C\'est grâce à ces professionnels de laboratoire que l\'on peut identifier les groupes sanguins et détecter les virus comme la COVID-19 !',
+    effortLevel: 'Élevé ⚡⚡⚡'
+  },
+  {
+    id: 'design-interieur',
+    name: 'Techniques de design d\'intérieur',
+    type: 'technique',
+    duration: '3 ans',
+    icon: '🛋️',
+    bgGradient: 'from-yellow-500 to-amber-600',
+    shortDesc: 'Imagine des décors incroyables, agence les couleurs, choisis les matériaux et réinvente l\'espace pour le rendre chaleureux.',
+    longDesc: 'Apprends à analyser les besoins des clients, à dessiner des plans d\'aménagement intérieur résidentiel et commercial, à intégrer l\'éclairage et à créer des rendus 3D bluffants.',
+    interests: ['arts'],
+    careers: ['Designer d\'intérieur', 'Styliste d\'espace de vente', 'Coconcepteur d\'expositions ou de décors', 'Conseiller en design résidentiel'],
+    requirements: {
+      math: 'CST4',
+      science: 'ST',
+    },
+    funFact: 'Tu passeras des heures à créer des "moodboards" (planches de style) remplies de tissus, de morceaux de bois et de palettes de couleurs de rêve !',
+    effortLevel: 'Moyen ⚡⚡'
+  }
+];
+
+export default function App() {
+  // --- ÉTATS ---
+  const [activeTab, setActiveTab] = useState('simulator'); // 'simulator', 'quiz', 'dico'
+  
+  // Profil de l'élève (Préalables du secondaire)
+  const [selectedMath, setSelectedMath] = useState('CST4'); // 'CST4', 'TS4_SN4', 'CST5', 'TS5_SN5'
+  const [selectedScience, setSelectedScience] = useState('ST'); // 'ST', 'STE4', 'Chimie_5', 'Physique_5', 'Physique_Chimie_5'
+  const [selectedInterests, setSelectedInterests] = useState([]); // Liste d'intérêts filtrés
+  
+  // Recherche
+  const [searchQuery, setSearchQuery] = useState('');
+  
+  // Programme sélectionné pour la modale de détails
+  const [detailedProgram, setDetailedProgram] = useState(null);
+  
+  // Quiz
+  const [quizStep, setQuizStep] = useState(0); // 0 pour introduction, 1-4 pour questions, 5 pour résultats
+  const [quizAnswers, setQuizAnswers] = useState({
+    q1: '', q2: '', q3: '', q4: ''
+  });
+  const [quizResultCategory, setQuizResultCategory] = useState(null);
+
+  // --- LOGIQUE DE VALIDATION DES PRÉALABLES ---
+  // Calcule si l'élève remplit les critères d'un programme
+  const checkPrerequisites = (program) => {
+    const { math: reqMath, science: reqScience } = program.requirements;
+    
+    // 1. ÉVALUATION MATHS
+    let mathScore = 0; // CST4 = 0, TS4/SN4 = 1, CST5 = 2, TS5/SN5 = 3
+    if (selectedMath === 'CST4') mathScore = 0;
+    else if (selectedMath === 'TS4_SN4') mathScore = 1;
+    else if (selectedMath === 'CST5') mathScore = 2;
+    else if (selectedMath === 'TS5_SN5') mathScore = 3;
+
+    let reqMathScore = 0;
+    if (reqMath === 'CST4') reqMathScore = 0;
+    else if (reqMath === 'TS4_SN4_CST5') reqMathScore = 1; // CST5 ou TS4/SN4 suffisent généralement
+    else if (reqMath === 'TS5_SN5') reqMathScore = 3;
+
+    // Exception: TS4_SN4_CST5 s'active si l'élève a au moins TS4/SN4 (score 1) ou CST5 (score 2) ou TS5/SN5 (score 3)
+    let mathOk = false;
+    if (reqMath === 'CST4') {
+      mathOk = true;
+    } else if (reqMath === 'TS4_SN4_CST5') {
+      mathOk = mathScore >= 1; // CST5 (2) et TS5 (3) sont supérieurs ou égaux à 1
+    } else if (reqMath === 'TS5_SN5') {
+      mathOk = mathScore === 3; // Uniquement TS5_SN5
+    }
+
+    // 2. ÉVALUATION SCIENCES
+    let scienceScore = 0; // ST = 0, STE4 = 1, Chimie_5 = 2, Physique_5 = 3, Physique_Chimie_5 = 4
+    if (selectedScience === 'ST') scienceScore = 0;
+    else if (selectedScience === 'STE4') scienceScore = 1;
+    else if (selectedScience === 'Chimie_5') scienceScore = 2;
+    else if (selectedScience === 'Physique_5') scienceScore = 3;
+    else if (selectedScience === 'Physique_Chimie_5') scienceScore = 4;
+
+    let scienceOk = false;
+    if (reqScience === 'ST') {
+      scienceOk = true;
+    } else if (reqScience === 'STE4') {
+      scienceOk = scienceScore >= 1; // N'importe quoi au dessus ou égal à STE4 (Chimie/Physique requièrent STE4 de toute façon)
+    } else if (reqScience === 'Chimie_5') {
+      scienceOk = scienceScore === 2 || scienceScore === 4;
+    } else if (reqScience === 'Physique_5') {
+      scienceOk = scienceScore === 3 || scienceScore === 4;
+    } else if (reqScience === 'Physique_Chimie_5') {
+      scienceOk = scienceScore === 4;
+    }
+
+    return {
+      unlocked: mathOk && scienceOk,
+      missingMath: !mathOk,
+      missingScience: !scienceOk
+    };
+  };
+
+  // --- FILTRAGE ET TRI DES PROGRAMMES ---
+  const filteredPrograms = useMemo(() => {
+    return PROGRAMS_DATA.map(prog => {
+      const status = checkPrerequisites(prog);
+      return { ...prog, status };
+    }).filter(prog => {
+      // Filtre de recherche textuelle
+      const matchesSearch = prog.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
+                            prog.shortDesc.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                            prog.careers.some(c => c.toLowerCase().includes(searchQuery.toLowerCase()));
+      
+      // Filtre par intérêts (si sélectionnés)
+      const matchesInterests = selectedInterests.length === 0 || 
+                               prog.interests.some(interest => selectedInterests.includes(interest));
+      
+      return matchesSearch && matchesInterests;
+    });
+  }, [selectedMath, selectedScience, selectedInterests, searchQuery]);
+
+  // Statistiques pour les graphiques du dashboard
+  const stats = useMemo(() => {
+    const total = PROGRAMS_DATA.length;
+    const unlockedList = PROGRAMS_DATA.filter(prog => checkPrerequisites(prog).unlocked);
+    const unlockedCount = unlockedList.length;
+    const percent = Math.round((unlockedCount / total) * 100);
+    
+    return {
+      total,
+      unlockedCount,
+      percent,
+      preUnivCount: unlockedList.filter(p => p.type === 'préuniversitaire').length,
+      techCount: unlockedList.filter(p => p.type === 'technique').length,
+    };
+  }, [selectedMath, selectedScience]);
+
+  // --- DONNÉES DU QUIZ ---
+  const quizQuestions = [
+    {
+      id: 1,
+      title: "🎮 Si tu devais concevoir un jeu vidéo, quelle serait ta tâche préférée ?",
+      options: [
+        { key: 'A', text: "Écrire l'histoire, concevoir le look des personnages et dessiner les décors.", category: 'arts' },
+        { key: 'B', text: "Coder les systèmes de jeu, régler l'intelligence artificielle des ennemis.", category: 'techno' },
+        { key: 'C', text: "Créer le moteur physique pour que la gravité et les explosions soient ultra-réalistes.", category: 'sciences' },
+        { key: 'D', text: "Gérer l'équipe, fixer le budget et s'assurer que le jeu va se vendre !", category: 'affaires' }
+      ]
+    },
+    {
+      id: 2,
+      title: "📺 Quel sujet de documentaire capte le plus ton attention sur Netflix ou YouTube ?",
+      options: [
+        { key: 'A', text: "Les mystères des virus, du cerveau humain ou les secrets de l'univers.", category: 'sciences' },
+        { key: 'B', text: "Les techniques d'enquête criminelle ou l'évolution des comportements en société.", category: 'societe' },
+        { key: 'C', text: "Les innovations folles en robotique, en ordinateurs quantiques et IA.", category: 'techno' },
+        { key: 'D', text: "La vie de réalisateurs célèbres, de peintres d'avant-garde ou de grands musiciens.", category: 'arts' }
+      ]
+    },
+    {
+      id: 3,
+      title: "🏫 En classe au secondaire, quel moment préfères-tu ?",
+      options: [
+        { key: 'A', text: "Faire des présentations, débattre sur des enjeux éthiques ou aider mes amis.", category: 'societe' },
+        { key: 'B', text: "Résoudre des équations de maths difficiles comme un casse-tête.", category: 'sciences' },
+        { key: 'C', text: "Le cours d'art plastique ou rédiger un texte créatif en français.", category: 'arts' },
+        { key: 'D', text: "Travailler sur des projets de groupe complexes et répartir les tâches.", category: 'affaires' }
+      ]
+    },
+    {
+      id: 4,
+      title: "🌟 Quel est ton super-pouvoir dans la vie de tous les jours ?",
+      options: [
+        { key: 'A', text: "Je suis ultra-empathique : j'écoute et je trouve toujours les mots pour réconforter.", category: 'sante' },
+        { key: 'B', text: "Je suis créatif : je trouve des idées originales auxquelles personne d'autre ne pense.", category: 'arts' },
+        { key: 'C', text: "Je suis un bâtisseur : j'adore démonter des objets pour comprendre comment ils marchent.", category: 'ingenierie' },
+        { key: 'D', text: "Je suis logique : j'organise tout avec méthode pour ne jamais rien oublier.", category: 'techno' }
+      ]
+    }
+  ];
+
+  const handleAnswerQuiz = (qId, category) => {
+    const updated = { ...quizAnswers, [`q${qId}`]: category };
+    setQuizAnswers(updated);
+    
+    if (quizStep < 4) {
+      setQuizStep(quizStep + 1);
+    } else {
+      // Calculer le résultat du quiz (catégorie majoritaire)
+      const counts = {};
+      Object.values(updated).forEach(cat => {
+        counts[cat] = (counts[cat] || 0) + 1;
+      });
+      let topCategory = 'sciences';
+      let maxCount = 0;
+      Object.entries(counts).forEach(([cat, count]) => {
+        if (count > maxCount) {
+          maxCount = count;
+          topCategory = cat;
+        }
+      });
+      setQuizResultCategory(topCategory);
+      setQuizStep(5); // Écran résultats
+    }
+  };
+
+  const resetQuiz = () => {
+    setQuizStep(0);
+    setQuizAnswers({ q1: '', q2: '', q3: '', q4: '' });
+    setQuizResultCategory(null);
+  };
+
+  // Liste des intérêts
+  const interestTypes = [
+    { key: 'sciences', label: '🔬 Sciences & Recherche', color: 'bg-emerald-100 text-emerald-800 border-emerald-300' },
+    { key: 'techno', label: '💻 Technologie & Code', color: 'bg-violet-100 text-violet-800 border-violet-300' },
+    { key: 'sante', label: '🩺 Santé & Soins', color: 'bg-rose-100 text-rose-800 border-rose-300' },
+    { key: 'arts', label: '🎨 Créativité & Arts', color: 'bg-pink-100 text-pink-800 border-pink-300' },
+    { key: 'societe', label: '🌍 Humain & Société', color: 'bg-sky-100 text-sky-800 border-sky-300' },
+    { key: 'affaires', label: '💼 Gestion & Affaires', color: 'bg-blue-100 text-blue-800 border-blue-300' },
+    { key: 'ingenierie', label: '🛠️ Ingénierie & Design', color: 'bg-amber-100 text-amber-800 border-amber-300' },
+  ];
+
+  const toggleInterest = (interestKey) => {
+    if (selectedInterests.includes(interestKey)) {
+      setSelectedInterests(selectedInterests.filter(i => i !== interestKey));
+    } else {
+      setSelectedInterests([...selectedInterests, interestKey]);
+    }
+  };
+
+  // Auto-configurer les préalables recommandés selon la catégorie du quiz
+  const applyQuizPrerequisites = () => {
+    if (quizResultCategory === 'sciences' || quizResultCategory === 'ingenierie') {
+      setSelectedMath('TS5_SN5');
+      setSelectedScience('Physique_Chimie_5');
+    } else if (quizResultCategory === 'techno') {
+      setSelectedMath('TS4_SN4');
+      setSelectedScience('STE4');
+    } else if (quizResultCategory === 'sante') {
+      setSelectedMath('TS4_SN4');
+      setSelectedScience('STE4');
+    } else {
+      setSelectedMath('CST4');
+      setSelectedScience('ST');
+    }
+    // Sélectionner l'intérêt correspondant
+    setSelectedInterests([quizResultCategory]);
+    // Aller au simulateur
+    setActiveTab('simulator');
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-800 font-sans antialiased pb-12">
+      
+      {/* --- EN-TÊTE PRINCIPAL --- */}
+      <header className="bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 text-white shadow-lg overflow-hidden relative">
+        {/* Cercles décoratifs */}
+        <div className="absolute -top-10 -right-10 w-40 h-40 bg-white/10 rounded-full blur-xl pointer-events-none"></div>
+        <div className="absolute -bottom-10 -left-10 w-60 h-60 bg-white/10 rounded-full blur-2xl pointer-events-none"></div>
+
+        <div className="max-w-6xl mx-auto px-4 py-8 relative z-10">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <span className="bg-white/20 text-white text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full backdrop-blur-sm">
+                🎓 Spécial Cégep - Guide 14 ans & Secondaire
+              </span>
+              <h1 className="text-4xl md:text-5xl font-black tracking-tight mt-2 drop-shadow-sm">
+                Cap Cégep 🚀
+              </h1>
+              <p className="text-indigo-100 text-lg font-medium mt-2 max-w-xl">
+                Simule tes choix de matières fortes (CST, SN, STE, etc.) au secondaire et débloque tes futurs programmes collégiaux !
+              </p>
+            </div>
+            
+            <div className="flex items-center gap-3 bg-white/10 backdrop-blur-md p-3 rounded-2xl self-start md:self-auto border border-white/20">
+              <span className="text-3xl">🧩</span>
+              <div>
+                <p className="text-xs text-indigo-200 font-bold uppercase">Objectif Secondaire 3 & 4</p>
+                <p className="text-sm font-semibold text-white">Prendre les bonnes options sans stress !</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Onglets de navigation */}
+          <div className="flex gap-2 mt-8 border-b border-white/20 pb-0 overflow-x-auto scrollbar-none">
+            <button
+              onClick={() => setActiveTab('simulator')}
+              className={`px-5 py-3 rounded-t-xl font-bold text-sm transition-all flex items-center gap-2 shrink-0 ${
+                activeTab === 'simulator'
+                  ? 'bg-white text-indigo-700 shadow-md'
+                  : 'text-indigo-100 hover:bg-white/10'
+              }`}
+            >
+              🎮 Le Simulateur de Profil
+            </button>
+            <button
+              onClick={() => { setActiveTab('quiz'); resetQuiz(); }}
+              className={`px-5 py-3 rounded-t-xl font-bold text-sm transition-all flex items-center gap-2 shrink-0 ${
+                activeTab === 'quiz'
+                  ? 'bg-white text-indigo-700 shadow-md'
+                  : 'text-indigo-100 hover:bg-white/10'
+              }`}
+            >
+              ⚡ Trouve ton Profil (Quiz)
+            </button>
+            <button
+              onClick={() => setActiveTab('dico')}
+              className={`px-5 py-3 rounded-t-xl font-bold text-sm transition-all flex items-center gap-2 shrink-0 ${
+                activeTab === 'dico'
+                  ? 'bg-white text-indigo-700 shadow-md'
+                  : 'text-indigo-100 hover:bg-white/10'
+              }`}
+            >
+              📖 Le Dico du Secondaire
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* --- CORPS PRINCIPAL --- */}
+      <main className="max-w-6xl mx-auto px-4 mt-8">
+
+        {/* =================================================== */}
+        {/* 1. ONGLET : SIMULATEUR DE PROFIL                    */}
+        {/* =================================================== */}
+        {activeTab === 'simulator' && (
+          <div className="space-y-8 animate-fadeIn">
+            
+            {/* PANNEAU DE CONTRÔLES (CONFIGURATEUR DE STATS) */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+              
+              {/* Colonne Gauche - Configuration */}
+              <div className="lg:col-span-8 space-y-6">
+                <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 space-y-6">
+                  <div className="flex items-center gap-2 pb-4 border-b border-slate-100">
+                    <span className="text-2xl">⚙️</span>
+                    <h2 className="text-xl font-extrabold text-slate-800">
+                      Configure ton Profil d'études
+                    </h2>
+                  </div>
+
+                  {/* Choix des Mathématiques */}
+                  <div className="space-y-3">
+                    <label className="block text-sm font-extrabold text-slate-700 flex items-center justify-between">
+                      <span>📐 Choix de Mathématique :</span>
+                      <span className="text-xs text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full font-bold">
+                        Séquences Sec 4 & 5
+                      </span>
+                    </label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                      <button
+                        onClick={() => setSelectedMath('CST4')}
+                        className={`p-3 rounded-xl border text-left transition-all ${
+                          selectedMath === 'CST4'
+                            ? 'bg-indigo-50 border-indigo-500 ring-2 ring-indigo-200'
+                            : 'border-slate-200 hover:border-slate-300'
+                        }`}
+                      >
+                        <div className="font-bold text-sm flex justify-between items-center">
+                          <span>CST 4</span>
+                          <span className="text-xs text-slate-400">Régulière</span>
+                        </div>
+                        <p className="text-[11px] text-slate-500 mt-1">Maths de base (Culture, société & tech) en 4e.</p>
+                      </button>
+
+                      <button
+                        onClick={() => setSelectedMath('TS4_SN4')}
+                        className={`p-3 rounded-xl border text-left transition-all ${
+                          selectedMath === 'TS4_SN4'
+                            ? 'bg-indigo-50 border-indigo-500 ring-2 ring-indigo-200'
+                            : 'border-slate-200 hover:border-slate-300'
+                        }`}
+                      >
+                        <div className="font-bold text-sm flex justify-between items-center">
+                          <span>TS 4 / SN 4</span>
+                          <span className="text-xs text-emerald-600 font-bold">Enrichie 4e</span>
+                        </div>
+                        <p className="text-[11px] text-slate-500 mt-1">Maths fortes de 4e secondaire. Ouvre la porte aux sciences.</p>
+                      </button>
+
+                      <button
+                        onClick={() => setSelectedMath('CST5')}
+                        className={`p-3 rounded-xl border text-left transition-all ${
+                          selectedMath === 'CST5'
+                            ? 'bg-indigo-50 border-indigo-500 ring-2 ring-indigo-200'
+                            : 'border-slate-200 hover:border-slate-300'
+                        }`}
+                      >
+                        <div className="font-bold text-sm flex justify-between items-center">
+                          <span>CST 5</span>
+                          <span className="text-xs text-slate-400">Régulière 5e</span>
+                        </div>
+                        <p className="text-[11px] text-slate-500 mt-1">Maths de base de 5e secondaire. Recommandé en gestion.</p>
+                      </button>
+
+                      <button
+                        onClick={() => setSelectedMath('TS5_SN5')}
+                        className={`p-3 rounded-xl border text-left transition-all ${
+                          selectedMath === 'TS5_SN5'
+                            ? 'bg-indigo-50 border-indigo-500 ring-2 ring-indigo-200'
+                            : 'border-slate-200 hover:border-slate-300'
+                        }`}
+                      >
+                        <div className="font-bold text-sm flex justify-between items-center">
+                          <span>TS 5 / SN 5</span>
+                          <span className="text-xs text-pink-600 font-bold">Max 🔥</span>
+                        </div>
+                        <p className="text-[11px] text-slate-500 mt-1">Les maths fortes de 5e secondaire. Surtout pour sciences pures.</p>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Choix des Sciences */}
+                  <div className="space-y-3">
+                    <label className="block text-sm font-extrabold text-slate-700 flex items-center justify-between">
+                      <span>🧪 Choix de Sciences :</span>
+                      <span className="text-xs text-purple-600 bg-purple-50 px-2 py-0.5 rounded-full font-bold">
+                        Sciences 4e & Options 5e
+                      </span>
+                    </label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3">
+                      <button
+                        onClick={() => setSelectedScience('ST')}
+                        className={`p-3 rounded-xl border text-left transition-all ${
+                          selectedScience === 'ST'
+                            ? 'bg-purple-50 border-purple-500 ring-2 ring-purple-200'
+                            : 'border-slate-200 hover:border-slate-300'
+                        }`}
+                      >
+                        <div className="font-bold text-xs">ST / ATS</div>
+                        <p className="text-[10px] text-slate-500 mt-1">Science régulière obligatoire de 4e sec.</p>
+                      </button>
+
+                      <button
+                        onClick={() => setSelectedScience('STE4')}
+                        className={`p-3 rounded-xl border text-left transition-all ${
+                          selectedScience === 'STE4'
+                            ? 'bg-purple-50 border-purple-500 ring-2 ring-purple-200'
+                            : 'border-slate-200 hover:border-slate-300'
+                        }`}
+                      >
+                        <div className="font-bold text-xs flex justify-between items-center">
+                          <span>STE 4</span>
+                          <span className="text-[9px] bg-emerald-100 text-emerald-800 px-1 rounded font-bold">Enrichie</span>
+                        </div>
+                        <p className="text-[10px] text-slate-500 mt-1">Science & tech de l'environnement de 4e.</p>
+                      </button>
+
+                      <button
+                        onClick={() => setSelectedScience('Chimie_5')}
+                        className={`p-3 rounded-xl border text-left transition-all ${
+                          selectedScience === 'Chimie_5'
+                            ? 'bg-purple-50 border-purple-500 ring-2 ring-purple-200'
+                            : 'border-slate-200 hover:border-slate-300'
+                        }`}
+                      >
+                        <div className="font-bold text-xs">Chimie 5</div>
+                        <p className="text-[10px] text-slate-500 mt-1">Option Chimie en 5e secondaire (Sec 5).</p>
+                      </button>
+
+                      <button
+                        onClick={() => setSelectedScience('Physique_5')}
+                        className={`p-3 rounded-xl border text-left transition-all ${
+                          selectedScience === 'Physique_5'
+                            ? 'bg-purple-50 border-purple-500 ring-2 ring-purple-200'
+                            : 'border-slate-200 hover:border-slate-300'
+                        }`}
+                      >
+                        <div className="font-bold text-xs">Physique 5</div>
+                        <p className="text-[10px] text-slate-500 mt-1">Option Physique en 5e secondaire (Sec 5).</p>
+                      </button>
+
+                      <button
+                        onClick={() => setSelectedScience('Physique_Chimie_5')}
+                        className={`p-3 rounded-xl border text-left transition-all ${
+                          selectedScience === 'Physique_Chimie_5'
+                            ? 'bg-purple-50 border-purple-500 ring-2 ring-purple-200'
+                            : 'border-slate-200 hover:border-slate-300'
+                        }`}
+                      >
+                        <div className="font-bold text-xs flex justify-between items-center">
+                          <span>Les Deux 🎯</span>
+                        </div>
+                        <p className="text-[10px] text-slate-500 mt-1">Chimie de 5e ET Physique de 5e.</p>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Choix des Intérêts (Filtre rapide) */}
+                  <div className="space-y-3 pt-2">
+                    <span className="block text-sm font-extrabold text-slate-700">
+                      🎯 Filtre par tes centres d'intérêt :
+                    </span>
+                    <div className="flex flex-wrap gap-2">
+                      {interestTypes.map(interest => {
+                        const isSelected = selectedInterests.includes(interest.key);
+                        return (
+                          <button
+                            key={interest.key}
+                            onClick={() => toggleInterest(interest.key)}
+                            className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-all ${
+                              isSelected
+                                ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm scale-105'
+                                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                            }`}
+                          >
+                            {interest.label}
+                          </button>
+                        );
+                      })}
+                      {selectedInterests.length > 0 && (
+                        <button
+                          onClick={() => setSelectedInterests([])}
+                          className="text-xs text-red-500 hover:text-red-700 font-extrabold flex items-center gap-1 px-2"
+                        >
+                          ✕ Effacer les filtres
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Colonne Droite - Compteur d'accès / Gamification */}
+              <div className="lg:col-span-4 flex flex-col justify-between">
+                <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex-1 flex flex-col justify-between text-center">
+                  <div>
+                    <h3 className="text-lg font-black text-slate-800">Ton Niveau d'Accès</h3>
+                    <p className="text-xs text-slate-400 mt-1">Calculé en temps réel selon tes choix</p>
+                    
+                    {/* Grand cercle de progression déverrouillée */}
+                    <div className="relative w-40 h-40 mx-auto my-6 flex items-center justify-center">
+                      {/* Fond de progression */}
+                      <div className="absolute inset-0 rounded-full border-[10px] border-slate-100"></div>
+                      {/* Demi cercle ou cercle simple stylisé */}
+                      <div className="absolute inset-0 rounded-full border-[10px] border-indigo-600 border-t-transparent border-r-transparent animate-spin-slow opacity-20"></div>
+                      <div className="z-10 text-center">
+                        <span className="block text-4xl font-black text-indigo-600">{stats.percent}%</span>
+                        <span className="text-[10px] font-bold text-slate-500 tracking-wider uppercase">DECs débloqués</span>
+                      </div>
+                    </div>
+
+                    <p className="text-sm font-bold text-slate-700">
+                      Tu as accès à <span className="text-indigo-600 text-base">{stats.unlockedCount} / {stats.total}</span> programmes !
+                    </p>
+                  </div>
+
+                  {/* Micro-diagramme */}
+                  <div className="mt-6 space-y-3 bg-slate-50 p-4 rounded-xl border border-slate-100 text-left">
+                    <div>
+                      <div className="flex justify-between text-xs font-bold text-slate-500">
+                        <span>🎓 DEC Préuniversitaires (2 ans)</span>
+                        <span>{stats.preUnivCount} ouverts</span>
+                      </div>
+                      <div className="w-full bg-slate-200 h-2 rounded-full mt-1 overflow-hidden">
+                        <div 
+                          className="bg-indigo-500 h-full transition-all duration-500" 
+                          style={{ width: `${(stats.preUnivCount / 5) * 100}%` }}
+                        ></div>
+                      </div>
+                    </div>
+                    <div>
+                      <div className="flex justify-between text-xs font-bold text-slate-500">
+                        <span>🛠️ DEC Techniques (3 ans)</span>
+                        <span>{stats.techCount} ouverts</span>
+                      </div>
+                      <div className="w-full bg-slate-200 h-2 rounded-full mt-1 overflow-hidden">
+                        <div 
+                          className="bg-pink-500 h-full transition-all duration-500" 
+                          style={{ width: `${(stats.techCount / 9) * 100}%` }}
+                        ></div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="text-[11px] text-slate-400 mt-4">
+                    💡 Augmente ton niveau de mathématiques ou de sciences pour débloquer plus de choix !
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* BARRE DE RECHERCHE */}
+            <div className="flex flex-col sm:flex-row gap-4 items-center justify-between pt-4">
+              <h3 className="text-2xl font-black text-slate-800">
+                Explore les programmes ({filteredPrograms.length})
+              </h3>
+              <div className="w-full sm:w-80 relative">
+                <input
+                  type="text"
+                  placeholder="Rechercher un DEC ou un métier..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full px-4 py-2 pl-10 rounded-full border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white text-sm"
+                />
+                <span className="absolute left-3.5 top-2.5 text-slate-400 text-sm">🔍</span>
+              </div>
+            </div>
+
+            {/* GRILLE DES PROGRAMMES */}
+            {filteredPrograms.length === 0 ? (
+              <div className="bg-white rounded-2xl p-12 text-center border border-slate-100">
+                <span className="text-5xl">🥺</span>
+                <h4 className="text-lg font-bold text-slate-800 mt-4">Aucun programme ne correspond à cette recherche ou à ces filtres</h4>
+                <p className="text-sm text-slate-500 mt-2">Essaie d'enlever quelques filtres d'intérêts ou d'élargir ta recherche.</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {filteredPrograms.map(prog => (
+                  <div
+                    key={prog.id}
+                    className={`bg-white rounded-2xl border transition-all duration-300 overflow-hidden flex flex-col justify-between group cursor-pointer ${
+                      prog.status.unlocked
+                        ? 'border-emerald-100 hover:border-indigo-200 hover:shadow-md'
+                        : 'border-slate-200 opacity-80'
+                    }`}
+                    onClick={() => setDetailedProgram(prog)}
+                  >
+                    {/* En-tête de carte */}
+                    <div className="p-5 flex-1 space-y-4">
+                      <div className="flex justify-between items-start gap-2">
+                        {/* Type & Icône */}
+                        <div className="flex items-center gap-2">
+                          <span className="text-3xl p-2 bg-slate-50 rounded-xl group-hover:scale-110 transition-transform">
+                            {prog.icon}
+                          </span>
+                          <div>
+                            <span className={`text-[10px] font-black tracking-wider uppercase px-2 py-0.5 rounded-full ${
+                              prog.type === 'préuniversitaire'
+                                ? 'bg-sky-100 text-sky-800'
+                                : 'bg-purple-100 text-purple-800'
+                            }`}>
+                              DEC {prog.type} ({prog.duration})
+                            </span>
+                            <h4 className="font-bold text-slate-800 text-base leading-tight mt-1 group-hover:text-indigo-600 transition-colors">
+                              {prog.name}
+                            </h4>
+                          </div>
+                        </div>
+
+                        {/* Statut déverrouillé ou non */}
+                        {prog.status.unlocked ? (
+                          <span className="bg-emerald-50 text-emerald-700 text-[10px] font-extrabold px-2.5 py-1 rounded-full flex items-center gap-1 shrink-0 border border-emerald-200 shadow-sm animate-pulse">
+                            🔓 Accès Libre
+                          </span>
+                        ) : (
+                          <span className="bg-slate-100 text-slate-500 text-[10px] font-extrabold px-2.5 py-1 rounded-full flex items-center gap-1 shrink-0 border border-slate-200">
+                            🔒 Requis Manquant
+                          </span>
+                        )}
+                      </div>
+
+                      <p className="text-xs text-slate-600 line-clamp-3">
+                        {prog.shortDesc}
+                      </p>
+
+                      {/* Aperçu des métiers */}
+                      <div className="space-y-1.5 pt-2">
+                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Exemples de métiers :</span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {prog.careers.slice(0, 3).map((job, idx) => (
+                            <span key={idx} className="bg-slate-50 text-slate-600 text-[10px] px-2 py-0.5 rounded-md font-medium border border-slate-100">
+                              {job}
+                            </span>
+                          ))}
+                          {prog.careers.length > 3 && <span className="text-[9px] text-slate-400 font-bold">+{prog.careers.length - 3} de plus</span>}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Pied de carte interactif */}
+                    <div className={`px-5 py-3 border-t text-xs font-bold flex justify-between items-center ${
+                      prog.status.unlocked ? 'bg-emerald-50/40 border-emerald-100' : 'bg-slate-50 border-slate-100'
+                    }`}>
+                      {prog.status.unlocked ? (
+                        <div className="text-emerald-700 text-[11px] flex items-center gap-1">
+                          ✨ Tu as le profil requis !
+                        </div>
+                      ) : (
+                        <div className="text-red-500 text-[11px] flex flex-col">
+                          <span className="font-extrabold">🚨 Prérequis manquants :</span>
+                          <span className="text-[10px] text-slate-500 font-medium font-mono">
+                            {prog.status.missingMath && `• Maths ${prog.requirements.math === 'TS5_SN5' ? 'Fortes 5e' : 'Fortes 4e'}`}
+                            {prog.status.missingScience && `${prog.status.missingMath ? ' ' : ''}• Science ${prog.requirements.science === 'Physique_Chimie_5' ? 'Chimie/Physique 5e' : (prog.requirements.science === 'Chimie_5' ? 'Chimie 5e' : 'Enrichie 4e')}`}
+                          </span>
+                        </div>
+                      )}
+                      <span className="text-indigo-600 group-hover:translate-x-1 transition-transform">
+                        Voir la fiche →
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* =================================================== */}
+        {/* 2. ONGLET : MINI-QUIZ D'ORIENTATION                 */}
+        {/* =================================================== */}
+        {activeTab === 'quiz' && (
+          <div className="max-w-3xl mx-auto bg-white rounded-3xl shadow-sm border border-slate-100 p-8 animate-fadeIn">
+            {/* Introduction du Quiz */}
+            {quizStep === 0 && (
+              <div className="text-center space-y-6 py-6">
+                <span className="text-6xl">🧩</span>
+                <h2 className="text-3xl font-black text-slate-800">
+                  Découvre ton Profil Cégépien
+                </h2>
+                <p className="text-slate-600 text-base max-w-lg mx-auto">
+                  Pas d'idée de ce que tu veux faire plus tard ? Réponds à 4 questions simples sur tes préférences, et on te dira quelles matières du secondaire choisir et quel DEC explorer !
+                </p>
+                <button
+                  onClick={() => setQuizStep(1)}
+                  className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-8 py-3.5 rounded-full shadow-md hover:shadow-lg transition-all text-sm uppercase tracking-wide"
+                >
+                  Démarrer le Mini-Quiz 🚀
+                </button>
+              </div>
+            )}
+
+            {/* Questions du Quiz (1 à 4) */}
+            {quizStep >= 1 && quizStep <= 4 && (
+              <div className="space-y-6">
+                {/* Barre de progression */}
+                <div className="flex items-center justify-between text-xs text-slate-400 font-bold">
+                  <span>Question {quizStep} sur 4</span>
+                  <span>{quizStep * 25}% accompli</span>
+                </div>
+                <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                  <div className="bg-indigo-600 h-full transition-all duration-300" style={{ width: `${quizStep * 25}%` }}></div>
+                </div>
+
+                <h3 className="text-xl md:text-2xl font-black text-slate-800 pt-2">
+                  {quizQuestions[quizStep - 1].title}
+                </h3>
+
+                <div className="grid grid-cols-1 gap-3.5 pt-4">
+                  {quizQuestions[quizStep - 1].options.map((option, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => handleAnswerQuiz(quizStep, option.category)}
+                      className="p-5 rounded-2xl border border-slate-200 text-left hover:border-indigo-500 hover:bg-indigo-50/50 transition-all group flex items-start gap-4"
+                    >
+                      <span className="bg-slate-100 group-hover:bg-indigo-100 text-slate-700 group-hover:text-indigo-700 font-bold text-xs px-2.5 py-1 rounded-lg shrink-0">
+                        {option.key}
+                      </span>
+                      <p className="text-sm md:text-base text-slate-600 group-hover:text-slate-800 font-medium">
+                        {option.text}
+                      </p>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Écran Résultats */}
+            {quizStep === 5 && (
+              <div className="text-center space-y-8 py-4">
+                <span className="text-7xl">🎉</span>
+                <div>
+                  <span className="bg-indigo-50 text-indigo-700 font-black text-xs uppercase px-3 py-1 rounded-full border border-indigo-200">
+                    Ton Profil d'Intérêts
+                  </span>
+                  <h3 className="text-3xl font-black text-slate-800 mt-2">
+                    {quizResultCategory === 'sciences' && '🔬 Le Chercheur Scientifique'}
+                    {quizResultCategory === 'techno' && '💻 Le Magicien du Code'}
+                    {quizResultCategory === 'sante' && '🩺 L\'Intervenant de la Santé'}
+                    {quizResultCategory === 'arts' && '🎨 Le Créatif Inspirant'}
+                    {quizResultCategory === 'societe' && '🌍 Le Protecteur Humain'}
+                    {quizResultCategory === 'affaires' && '💼 Le Leader Entrepreneur'}
+                    {quizResultCategory === 'ingenierie' && '🛠️ Le Concepteur de Génie'}
+                  </h3>
+                </div>
+
+                <p className="text-slate-600 text-sm max-w-xl mx-auto leading-relaxed">
+                  {quizResultCategory === 'sciences' && 'Tu es curieux, logique et tu as soif de comprendre le monde microscopique ou infini. Tu adores résoudre des énigmes complexes. Pour ton parcours, les sciences enrichies de 4e (STE) et les mathématiques fortes de 5e secondaire sont de précieux alliés.'}
+                  {quizResultCategory === 'techno' && 'La tech n\'a pas de secret pour toi ! Tu aimes la logique, automatiser, résoudre des problèmes et peut-être même bidouiller des ordis. Les mathématiques intermédiaires ou fortes te donneront les meilleurs outils pour ton DEC.'}
+                  {quizResultCategory === 'sante' && 'Prendre soin, agir pour les autres et être présent dans les moments cruciaux, c\'est ce qui t\'anime. Les sciences de la vie t\'intéressent beaucoup. Une attention spéciale aux sciences de 4e secondaire t\'ouvrira de magnifiques portes.'}
+                  {quizResultCategory === 'arts' && 'Ton imagination bouillonne d\'idées. Tu aimes raconter des histoires, créer des visuels ou explorer d\'autres langues. Bonne nouvelle : le profil d\'art n\'exige pas de maths fortes ! Tu peux suivre la voie régulière tranquillement.'}
+                  {quizResultCategory === 'societe' && 'Comprendre la société, venir en aide aux autres, défendre des causes ou faire régner la justice, voilà ce qui t\'intéresse ! La voie régulière en sciences et mathématiques te convient parfaitement pour étudier en sciences humaines ou services sociaux.'}
+                  {quizResultCategory === 'affaires' && 'Tu as le sens de la négociation, de l\'organisation et tu es à l\'aise dans la prise de décisions collectives. Le profil d\'administration demande souvent un petit coup de pouce en mathématiques de 4e ou 5e.'}
+                  {quizResultCategory === 'ingenierie' && 'Construire, démonter, imaginer les structures du futur ou comprendre le fonctionnement des machines : tu as une âme de technologue ou d\'architecte. Des mathématiques intermédiaires et des sciences enrichies te seront d\'une grande utilité.'}
+                </p>
+
+                {/* Bouton de configuration automatique */}
+                <div className="bg-indigo-50 border border-indigo-100 p-5 rounded-2xl max-w-lg mx-auto">
+                  <h4 className="font-bold text-indigo-900 text-sm">💡 Action recommandée :</h4>
+                  <p className="text-xs text-indigo-700 mt-1">
+                    On peut configurer automatiquement les préalables idéaux de ton profil dans le simulateur pour te montrer tes DECs débloqués !
+                  </p>
+                  <button
+                    onClick={applyQuizPrerequisites}
+                    className="mt-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-6 py-2 rounded-xl text-xs uppercase shadow-sm transition-all"
+                  >
+                    Configurer mon simulateur ⚙️
+                  </button>
+                </div>
+
+                <div className="flex justify-center gap-4 pt-4">
+                  <button
+                    onClick={resetQuiz}
+                    className="text-xs text-indigo-600 hover:text-indigo-800 font-extrabold uppercase border-b border-indigo-600"
+                  >
+                    Recommencer le Quiz
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* =================================================== */}
+        {/* 3. ONGLET : LE DICO DU SECONDAIRE                   */}
+        {/* =================================================== */}
+        {activeTab === 'dico' && (
+          <div className="space-y-8 animate-fadeIn">
+            
+            {/* Guide intro */}
+            <div className="bg-gradient-to-br from-indigo-50 to-purple-50 border border-indigo-100 p-6 rounded-3xl text-center max-w-3xl mx-auto">
+              <span className="text-4xl">🎓</span>
+              <h2 className="text-2xl font-black text-indigo-900 mt-3">Pas toujours facile de comprendre le jargon du secondaire !</h2>
+              <p className="text-sm text-indigo-700 mt-2">
+                En secondaire 3 et 4, on va te demander de faire des choix importants pour tes maths et sciences. Voici un guide de traduction simple pour tout capter sans paniquer.
+              </p>
+            </div>
+
+            {/* Grille explicative */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              
+              {/* Carte 1 : Les Mathématiques */}
+              <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm space-y-4">
+                <div className="flex items-center gap-2">
+                  <span className="text-2xl">📐</span>
+                  <h3 className="text-lg font-black text-slate-800">CST vs TS vs SN : C'est quoi la différence ?</h3>
+                </div>
+                
+                <div className="space-y-4 text-xs text-slate-600">
+                  <div className="bg-slate-50 p-3 rounded-xl">
+                    <p className="font-bold text-indigo-700">CST (Culture, société et technique)</p>
+                    <p className="mt-1">C'est la séquence mathématique <strong>régulière</strong>. Elle est parfaite si tu veux travailler plus tard dans les relations humaines, le droit, les arts, la communication, l'éducation ou le sport. C'est plus concret !</p>
+                  </div>
+                  <div className="bg-slate-50 p-3 rounded-xl">
+                    <p className="font-bold text-indigo-700">TS (Technico-sciences) & SN (Sciences naturelles)</p>
+                    <p className="mt-1">Ce sont les mathématiques <strong>fortes / enrichies</strong>. Elles sont indispensables si tu te diriges vers l'informatique pure, les sciences de la santé (médecine), l'ingénierie ou l'architecture. Elles demandent plus d'efforts d'algèbre et d'analyse.</p>
+                  </div>
+                  <p className="text-[11px] text-slate-400 italic">
+                    💡 Astuce : Si tu hésites en 3e secondaire, choisir l'option forte (TS ou SN 4) en 4e secondaire t'évitera de devoir faire des cours de mise à niveau plus tard si tu changes d'avis !
+                  </p>
+                </div>
+              </div>
+
+              {/* Carte 2 : Les Sciences */}
+              <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm space-y-4">
+                <div className="flex items-center gap-2">
+                  <span className="text-2xl">🔬</span>
+                  <h3 className="text-lg font-black text-slate-800">ST vs STE : Et les sciences de 5e ?</h3>
+                </div>
+
+                <div className="space-y-4 text-xs text-slate-600">
+                  <div className="bg-slate-50 p-3 rounded-xl">
+                    <p className="font-bold text-purple-700">ST (Science et technologie)</p>
+                    <p className="mt-1">La science <strong>de base obligatoire</strong> en 4e secondaire. C'est l'histoire de la technologie classique, des structures et de la biologie de base.</p>
+                  </div>
+                  <div className="bg-slate-50 p-3 rounded-xl">
+                    <p className="font-bold text-purple-700">STE (Science de l'environnement) / SE</p>
+                    <p className="mt-1">L'option <strong>enrichie</strong> en 4e secondaire. Elle aborde la chimie élémentaire, les changements climatiques et est indispensable pour pouvoir choisir la chimie et la physique en 5e secondaire.</p>
+                  </div>
+                  <div className="bg-slate-50 p-3 rounded-xl">
+                    <p className="font-bold text-purple-700">Chimie 5 & Physique 5</p>
+                    <p className="mt-1">Deux options de 5e secondaire requises pour le DEC en Sciences de la nature ou Génie. Elles sont considérées comme les matières les plus rigoureuses de l'école secondaire !</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Carte 3 : Les types de DEC */}
+              <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm space-y-4">
+                <div className="flex items-center gap-2">
+                  <span className="text-2xl">🎓</span>
+                  <h3 className="text-lg font-black text-slate-800">DEC Préuniversitaire vs DEC Technique</h3>
+                </div>
+
+                <div className="space-y-4 text-xs text-slate-600">
+                  <div className="flex gap-3">
+                    <span className="text-xl">🏛️</span>
+                    <div>
+                      <p className="font-bold text-slate-800">DEC Préuniversitaire (2 ans)</p>
+                      <p className="mt-0.5">Il te donne une formation générale poussée et t'envoie directement à l'université après. Tu n'y apprends pas directement un métier précis, mais une méthode de travail et des notions fondamentales.</p>
+                    </div>
+                  </div>
+                  <div className="flex gap-3">
+                    <span className="text-xl">🛠️</span>
+                    <div>
+                      <p className="font-bold text-slate-800">DEC Technique (3 ans)</p>
+                      <p className="mt-0.5">Il t'enseigne un vrai métier de façon super concrète avec plein de stages et de manipulations pratiques. Tu peux commencer à travailler dès la fin de ton cégep, ou continuer à l'université si tu veux !</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Carte 4 : Le plan de secours */}
+              <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm space-y-4">
+                <div className="flex items-center gap-2">
+                  <span className="text-2xl">🩹</span>
+                  <h3 className="text-lg font-black text-slate-800">Pas fait les bonnes maths ? Pas de panique !</h3>
+                </div>
+
+                <div className="space-y-3 text-xs text-slate-600">
+                  <p>
+                    Beaucoup d'élèves de 14 ans stressent à l'idée de "gâcher leur avenir" en prenant des cours de maths de base (CST). Dis-toi une chose : <strong>il n'y a jamais de cul-de-sac !</strong>
+                  </p>
+                  <p className="font-bold text-indigo-700">Les solutions de secours au Cégep :</p>
+                  <ul className="list-disc pl-5 space-y-1">
+                    <li><strong>Mise à niveau au cégep :</strong> La plupart des cégeps offrent une session "Tremplin DEC" où tu peux faire en 1 session les maths SN ou la chimie/physique de 5e que tu as manquées au secondaire.</li>
+                    <li><strong>Les cours d'été :</strong> Tu peux faire des ponts d'été à la fin de ta 4e ou 5e secondaire pour rattraper rapidement.</li>
+                    <li><strong>Le DEC sans préalables requis :</strong> Énormément de techniques très payantes et créatives n'ont aucun préalable scientifique obligatoire !</li>
+                  </ul>
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+        )}
+
+      </main>
+
+      {/* =================================================== */}
+      {/* MODALE INTERACTIVE : DÉTAILS D'UN PROGRAMME         */}
+      {/* =================================================== */}
+      {detailedProgram && (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-100 animate-zoomIn flex flex-col">
+            
+            {/* Bannière de couleur */}
+            <div className={`bg-gradient-to-r ${detailedProgram.bgGradient} text-white p-6 relative`}>
+              <button
+                onClick={() => setDetailedProgram(null)}
+                className="absolute top-4 right-4 bg-white/20 hover:bg-white/30 text-white w-8 h-8 rounded-full flex items-center justify-center transition-all text-sm font-bold"
+              >
+                ✕
+              </button>
+              <span className="text-4xl">{detailedProgram.icon}</span>
+              <span className="block text-[10px] uppercase font-black tracking-widest text-white/80 mt-2">
+                DEC {detailedProgram.type} • {detailedProgram.duration}
+              </span>
+              <h3 className="text-2xl font-black mt-1 leading-snug">{detailedProgram.name}</h3>
+            </div>
+
+            {/* Contenu de la fiche */}
+            <div className="p-6 space-y-6 flex-1 overflow-y-auto">
+              
+              {/* Description */} 
+              <div className="space-y-2">
+                <h4 className="text-xs font-black text-slate-400 uppercase tracking-wider">C'est quoi ce programme ?</h4>
+                <p className="text-slate-700 text-sm leading-relaxed">{detailedProgram.longDesc}</p>
+              </div>
+
+              {/* Statut d'admissibilité de l'élève actuel */}
+              <div className={`p-4 rounded-2xl border flex items-center gap-4 ${
+                detailedProgram.status.unlocked 
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-900' 
+                  : 'bg-red-50 border-red-200 text-red-950'
+              }`}>
+                <span className="text-3xl">{detailedProgram.status.unlocked ? '🔓' : '🔒'}</span>
+                <div>
+                  <p className="font-extrabold text-sm">
+                    {detailedProgram.status.unlocked ? 'Félicitations, tu as le profil requis !' : 'Oups, il te manque des préalables !'}
+                  </p>
+                  <p className="text-xs text-slate-600 mt-0.5">
+                    {detailedProgram.status.unlocked 
+                      ? 'Avec ta configuration actuelle, tu peux faire ta demande d\'admission sans problème.' 
+                      : 'Pour t\'inscrire à ce programme, tu dois absolument planifier de suivre les cours suivants :'
+                    }
+                  </p>
+                  
+                  {/* Liste des cours requis de façon claire */}
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <span className={`text-xs px-2.5 py-1 rounded-full font-bold ${
+                      detailedProgram.requirements.math === 'CST4' ? 'bg-slate-100 text-slate-700' :
+                      (detailedProgram.status.missingMath ? 'bg-red-200 text-red-800' : 'bg-emerald-200 text-emerald-800')
+                    }`}>
+                      Maths : {detailedProgram.requirements.math === 'CST4' ? 'CST de 4e (de base)' :
+                               detailedProgram.requirements.math === 'TS4_SN4_CST5' ? 'TS/SN de 4e ou CST de 5e' : 'TS/SN de 5e (fortes)'}
+                    </span>
+                    <span className={`text-xs px-2.5 py-1 rounded-full font-bold ${
+                      detailedProgram.requirements.science === 'ST' ? 'bg-slate-100 text-slate-700' :
+                      (detailedProgram.status.missingScience ? 'bg-red-200 text-red-800' : 'bg-emerald-200 text-emerald-800')
+                    }`}>
+                      Sciences : {detailedProgram.requirements.science === 'ST' ? 'Science régulière' :
+                                  detailedProgram.requirements.science === 'STE4' ? 'STE de 4e (enrichie)' :
+                                  detailedProgram.requirements.science === 'Chimie_5' ? 'Chimie de 5e' : 'Chimie & Physique de 5e'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Métiers & Carrières */}
+              <div className="space-y-2">
+                <h4 className="text-xs font-black text-slate-400 uppercase tracking-wider">🤩 Des métiers de rêve possibles :</h4>
+                <div className="grid grid-cols-2 gap-2 text-sm text-slate-700 font-semibold">
+                  {detailedProgram.careers.map((job, idx) => (
+                    <div key={idx} className="flex items-center gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                      <span>⭐</span>
+                      <span>{job}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Niveau d'énergie et Fun Fact */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="bg-amber-50 border border-amber-100 p-4 rounded-2xl">
+                  <h5 className="font-black text-amber-900 text-xs uppercase tracking-wide">⚡ Niveau d'effort demandé :</h5>
+                  <p className="text-sm font-bold text-amber-700 mt-1">{detailedProgram.effortLevel}</p>
+                  <p className="text-[10px] text-amber-600 mt-0.5">Basé sur la charge de cours théorique au cégep.</p>
+                </div>
+
+                <div className="bg-sky-50 border border-sky-100 p-4 rounded-2xl">
+                  <h5 className="font-black text-sky-900 text-xs uppercase tracking-wide">💡 Le savais-tu ?</h5>
+                  <p className="text-xs text-sky-800 mt-1 italic">"{detailedProgram.funFact}"</p>
+                </div>
+              </div>
+
+              {/* Plan de match en cas de prérequis manquants */}
+              {!detailedProgram.status.unlocked && (
+                <div className="bg-slate-100 p-4 rounded-2xl">
+                  <p className="text-xs font-bold text-slate-700">🛠️ Ton plan d'action de secours :</p>
+                  <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">
+                    Si ce programme t'intéresse vraiment mais que les options fortes te font peur au secondaire, pas de panique ! Tu pourras t'inscrire au cégep dans le cheminement "Mise à niveau / Tremplin DEC" pour rattraper ces cours manquants pendant ta première session. Tout est possible !
+                  </p>
+                </div>
+              )}
+
+            </div>
+
+            {/* Pied de modale */}
+            <div className="p-4 border-t border-slate-100 bg-slate-50 rounded-b-3xl flex justify-end">
+              <button
+                onClick={() => setDetailedProgram(null)}
+                className="bg-slate-800 hover:bg-slate-900 text-white font-bold px-6 py-2.5 rounded-xl text-sm transition-all"
+              >
+                Fermer la fiche
+              </button>
+            </div>
+
+          </div>
+        </div>
+      )}
+
+      {/* --- BAS DE PAGE --- */}
+      <footer className="max-w-6xl mx-auto px-4 mt-12 text-center text-slate-400 text-xs space-y-2">
+        <p>📊 Cap Cégep est un outil interactif indépendant créé pour guider et motiver les étudiants lors de leur choix de profil au secondaire.</p>
+        <p>Consulte toujours un conseiller en orientation (C.O.) de ton école secondaire pour valider tes choix de cours et tes demandes d'admission officielle !</p>
+      </footer>
+
+    </div>
+  );
+}
